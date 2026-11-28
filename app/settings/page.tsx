@@ -27,7 +27,7 @@ export default async function SettingsPage() {
     <AppShell>
       <main className="max-w-3xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold mb-8">Account Settings</h1>
-        <FullSettingsClient profile={profile as Profile} email={user.email ?? ''} />
+        <FullSettingsClient profile={profile as unknown as Profile} email={user.email ?? ''} />
       </main>
     </AppShell>
   )

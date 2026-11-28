@@ -48,7 +48,7 @@ export default async function SettingsPage() {
             </p>
           </div>
           <div className="rounded-xl border bg-card p-6">
-            <ProfileSettingsForm profile={profile as Profile} />
+            <ProfileSettingsForm profile={profile as unknown as Profile} />
           </div>
         </section>
 
