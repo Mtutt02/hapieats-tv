@@ -17,7 +17,7 @@ export default async function SettingsPage() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('*')
+    .select('id, username, display_name, bio, avatar_url, banner_url, is_creator, is_verified_chef, follower_count, created_at, profile_visibility, allow_comments, show_in_search')
     .eq('id', user.id)
     .single()
 

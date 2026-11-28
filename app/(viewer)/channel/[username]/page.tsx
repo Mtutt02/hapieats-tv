@@ -30,7 +30,7 @@ export default async function ChannelPage({ params }: PageProps) {
     ? { data: null }
     : await supabase
         .from('profiles')
-        .select('*, channels(*)')
+        .select('id, username, display_name, bio, avatar_url, banner_url, is_creator, is_verified_chef, follower_count, created_at, channels(*)')
         .eq('username', params.username)
         .single()
 

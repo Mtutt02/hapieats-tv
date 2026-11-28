@@ -17,7 +17,7 @@ export async function POST() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('stripe_connect_id, email')
+    .select('stripe_connect_id')
     .eq('id', user.id)
     .single()
 
@@ -27,7 +27,7 @@ export async function POST() {
   if (!connectId) {
     const account = await stripe.accounts.create({
       type: 'express',
-      email: user.email ?? profile?.email,
+      email: user.email ?? undefined,
       capabilities: {
         card_payments: { requested: true },
         transfers: { requested: true },
