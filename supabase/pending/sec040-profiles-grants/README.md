@@ -1,7 +1,7 @@
 # SEC-040 profiles grants (HapiEats TV, project hjvmpltmhxpvrewncnev): PENDING, not applied
 
 Files: `up.sql`, `down.sql` (exact rollback of the live ACL read 2026-11-28: anon/authenticated = `arwdxtm`, no column ACLs).
-Apply order: (1) client below live and walked, (2) backup of ACL (`select relacl from pg_class where oid='public.profiles'::regclass`), (3) up.sql, (4) probes, (5) down.sql on any regression.
+Apply order (UPDATED Phase B): (0) `up-step0-functions.sql` (additive: only the 2 functions; rollback `down-step0-functions.sql`), (1) Phase B client (lib/billing.ts, branch sec/040-phase-b-billing-rpc) live and walked, (2) backup of ACL (`select relacl from pg_class where oid='public.profiles'::regclass`), (3) up.sql, (4) probes, (5) down.sql on any regression.
 
 ## Live facts (read-only, 2026-11-28 ~19:20 ET)
 - `has_column_privilege(anon|authenticated,'public.profiles','role','UPDATE')` = true; table INSERT/UPDATE/DELETE/SELECT = true for both.

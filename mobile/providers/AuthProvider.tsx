@@ -31,10 +31,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfile = async (userId: string) => {
     const { data } = await supabase
       .from('profiles')
-      .select('id, username, display_name, bio, avatar_url, is_creator, platform_subscription_status')
+      .select('id, username, display_name, bio, avatar_url, is_creator')
       .eq('id', userId)
       .single()
-    setProfile((data as Profile) ?? null)
+    // SEC-040: own Pro flag via get_my_billing() (SECURITY DEFINER, scoped to auth.uid() in the database).
+    const { data: billing } = await supabase.rpc('get_my_billing')
+    const platform_subscription_status: string | null =
+      (Array.isArray(billing) ? billing[0]?.platform_subscription_status : null) ?? null
+    setProfile(data ? ({ ...data, platform_subscription_status } as Profile) : null)
   }
 
   useEffect(() => {

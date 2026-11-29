@@ -1,23 +1,20 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
+import { getMyBilling } from '@/lib/billing'
 
 export async function GET() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('stripe_connect_id')
-    .eq('id', user.id)
-    .single()
+  const { stripe_connect_id: connectId } = await getMyBilling(supabase)
 
-  if (!profile?.stripe_connect_id) {
+  if (!connectId) {
     return NextResponse.json({ connected: false, chargesEnabled: false, payoutsEnabled: false })
   }
 
-  const account = await stripe.accounts.retrieve(profile.stripe_connect_id)
+  const account = await stripe.accounts.retrieve(connectId)
 
   return NextResponse.json({
     connected: true,

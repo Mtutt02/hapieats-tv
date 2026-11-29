@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
+import { ensureStripeConnectId } from '@/lib/billing'
 
 export async function POST() {
   const key = process.env.STRIPE_SECRET_KEY ?? ''
@@ -15,32 +16,8 @@ export async function POST() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('stripe_connect_id')
-    .eq('id', user.id)
-    .single()
-
-  let connectId = profile?.stripe_connect_id
-
-  // Create Connect Express account if none exists
-  if (!connectId) {
-    const account = await stripe.accounts.create({
-      type: 'express',
-      email: user.email ?? undefined,
-      capabilities: {
-        card_payments: { requested: true },
-        transfers: { requested: true },
-      },
-      metadata: { supabase_user_id: user.id },
-    })
-    connectId = account.id
-
-    await supabase
-      .from('profiles')
-      .update({ stripe_connect_id: connectId })
-      .eq('id', user.id)
-  }
+  // SEC-040: read own id via get_my_billing(); the create+store (set-once) runs server-side with the service client for the verified user.id
+  const connectId = await ensureStripeConnectId(supabase, createServiceClient(), stripe, user)
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
 

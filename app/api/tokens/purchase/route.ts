@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
+import { ensureStripeCustomerId } from '@/lib/billing'
 import { checkRateLimit } from '@/lib/rate-limit'
 
 // Legacy token bundle options (kept for backward compat with live page)
@@ -71,21 +72,7 @@ export async function POST(req: NextRequest) {
   const cancelUrl = safeRedirectUrl(reqBody.cancelUrl, `${appOrigin}/live`)
 
   // Get or create customer
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('stripe_customer_id')
-    .eq('id', user.id)
-    .single()
-
-  let customerId = profile?.stripe_customer_id
-  if (!customerId) {
-    const customer = await stripe.customers.create({
-      email: user.email,
-      metadata: { supabase_user_id: user.id },
-    })
-    customerId = customer.id
-    await supabase.from('profiles').update({ stripe_customer_id: customerId }).eq('id', user.id)
-  }
+  const customerId = await ensureStripeCustomerId(supabase, stripe, user)
 
   const session = await stripe.checkout.sessions.create({
     customer: customerId,
