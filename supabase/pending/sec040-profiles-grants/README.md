@@ -14,16 +14,20 @@ Switch to `supabase.rpc('get_my_billing')` / `supabase.rpc('set_my_stripe_custom
 - read stripe_customer_id + write (update own): api/classes/[classId]/enroll/checkout:71,82; api/academy/pro/subscribe:43,54; api/academy/programs/[programId]/enroll:67,78; api/academy/courses/[courseId]/enroll:159,170; api/courses/enroll:109,120; api/flavor/purchase:60,71; api/tokens/purchase:76,87; api/credits/checkout:116,127,237,248; api/stripe/checkout:55,68. (api/credits/repay already writes via service client; its read at :65 uses the session client.)
 - read stripe_connect_id: (creator)/dashboard/monetize/page.tsx:20; api/stripe/connect/portal:17; api/stripe/connect/status:12; api/stripe/connect/onboard:20 (and its write :41 is ALREADY blocked by profiles_guard_privileged for the session role: use service client).
 - read platform_subscription_status: (creator)/studio/go-live/page.tsx:22; api/livestreams/create:18; mobile/providers/AuthProvider.tsx:34.
-- MOBILE BLOCKER: mobile/app/(tabs)/home.tsx:19, live.tsx:18, watch/[id].tsx:31, live-room/[id].tsx:42 embed `creator:creator_id(... platform_subscription_status)` for OTHER users (never displayed). Installed mobile builds would get 42501 on those feeds. Either ship a mobile build that drops the field first, or keep `platform_subscription_status` in the authenticated SELECT list (low sensitivity: a Pro flag) and treat the rest as the fix.
+- MOBILE (decided by Marlowe 11-28): `platform_subscription_status` is KEPT in the authenticated SELECT list (up.sql:21) so installed builds keep working; anon does not have it, so a signed-out mobile feed embedding it still gets 42501 (check before apply). Drop it from the grant after a mobile build stops embedding it. Original note: mobile/app/(tabs)/home.tsx:19, live.tsx:18, watch/[id].tsx:31, live-room/[id].tsx:42 embed `creator:creator_id(... platform_subscription_status)` for OTHER users (never displayed). Installed mobile builds would get 42501 on those feeds. Either ship a mobile build that drops the field first, or keep `platform_subscription_status` in the authenticated SELECT list (low sensitivity: a Pro flag) and treat the rest as the fix.
 
 ## Probes after apply (anon key, signed out; expect 42501 on every row)
 `/rest/v1/profiles?select=email`, `?select=stripe_customer_id`, `?select=stripe_connect_id`, `?select=suspended_at`, `?select=*`; PATCH/POST/DELETE `/rest/v1/profiles`. Still 200: `?select=id,username,display_name,avatar_url,role`.
 As signed-in user B: `?select=stripe_customer_id&id=eq.<A>` = 42501; `rpc/get_my_billing` returns only B's row; PATCH own `role` / `stripe_customer_id` = 42501.
 
-## Dry run (PGlite on Rolandas-MacBook ~/sec040_lane2, model schema + live guard trigger copied from the live DB, NOT the live DB): 60/60 pass, rollback restores `anon=arwdxtm authenticated=arwdxtm`.
+## Dry run (PGlite on Rolandas-MacBook ~/sec040_lane2, model schema + live guard trigger copied from the live DB, NOT the live DB): 61/61 pass (platform_subscription_status kept for authenticated), rollback restores `anon=arwdxtm authenticated=arwdxtm`.
+
+## DOCUMENTED EXCEPTION: `role` readable by anon + authenticated (Marlowe decision 11-28)
+Live already exposes every column and RLS policies on other tables (stations, moderator, creator_ecosystem) read `profiles.role` as the caller, so it stays granted. Role values are not secret; writes are blocked (no column UPDATE grant + guard trigger).
+PHASE 2 (own task): add `public.is_admin()` / `is_moderator()` SECURITY DEFINER helpers (search_path pinned, auth.uid() based, EXECUTE to authenticated), rewrite those policies to call them, probe with the preflight query, then `REVOKE SELECT (role)` from anon and authenticated.
 
 ## Open risks
 1. `is_creator` stays self-writable (api/channels/create sets it through the session client; open channel posting). Phase 2: move to service client / definer function.
-2. `role` stays readable to anon + authenticated (other tables' policies read it as the caller). Phase 2: `is_admin()` SECURITY DEFINER helper, then drop role from both.
+2. `role` readable: documented exception above.
 3. moderators_suspend_profiles UPDATE policy cannot work for the API role (guard trigger + no column grant); admin suspend goes through service-role routes already.
 4. Apply requires the live up.sql after client; mobile compatibility above.

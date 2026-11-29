@@ -18,8 +18,9 @@ GRANT SELECT (id, username, display_name, bio, avatar_url, banner_url, is_creato
               follower_count, flavor_profile, streak_count, role) ON public.profiles TO anon;
 GRANT SELECT (id, username, display_name, bio, avatar_url, banner_url, is_creator, created_at, updated_at,
               profile_visibility, allow_comments, show_in_search, deleted_at, is_verified_chef,
-              follower_count, flavor_profile, streak_count, role) ON public.profiles TO authenticated;
--- NOT granted to authenticated any more: suspended_at, suspension_reason, stripe_customer_id, stripe_connect_id, platform_subscription_status
+              follower_count, flavor_profile, streak_count, role, platform_subscription_status) ON public.profiles TO authenticated;
+-- platform_subscription_status stays readable to authenticated (a Pro flag) until a mobile build stops embedding it on other creators (Marlowe decision 11-28); then drop it here.
+-- NOT granted to authenticated any more: suspended_at, suspension_reason, stripe_customer_id, stripe_connect_id
 -- (the "viewable by everyone" policy made them readable for every row). Own values: get_my_billing() below.
 
 -- 3. Writes: no INSERT/DELETE for API roles (signup goes through SECURITY DEFINER handle_new_user; deletes/admin edits use service_role).
