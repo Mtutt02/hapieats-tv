@@ -7,7 +7,7 @@ export interface Profile {
   bio: string | null
   avatar_url: string | null
   is_creator: boolean
-  platform_subscription_status: string | null
+  platform_subscription_status?: string | null
 }
 
 export interface Channel {

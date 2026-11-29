@@ -48,13 +48,16 @@ export async function ensureStripeCustomerId(
   })
 
   const { data: stored, error } = await supabase.rpc('set_my_stripe_customer_id', { p_customer_id: customer.id })
-  if (error) throw new Error(`set_my_stripe_customer_id failed: ${error.message}`)
+  if (error) {
+    await stripe.customers.del(customer.id).catch(() => {})
+    throw new Error(`set_my_stripe_customer_id failed: ${error.message}`)
+  }
   if (stored === true) return customer.id
 
   // Another request stored a customer first: use that one and drop the one we just made.
   const winner = (await getMyBilling(supabase)).stripe_customer_id
-  if (!winner) throw new Error('stripe customer id could not be stored')
   await stripe.customers.del(customer.id).catch(() => {})
+  if (!winner) throw new Error('stripe customer id could not be stored')
   return winner
 }
 
@@ -85,11 +88,14 @@ export async function ensureStripeConnectId(
     .eq('id', user.id)
     .is('stripe_connect_id', null)
     .select('stripe_connect_id')
-  if (error) throw new Error(`stripe_connect_id store failed: ${error.message}`)
+  if (error) {
+    await stripe.accounts.del(account.id).catch(() => {})
+    throw new Error(`stripe_connect_id store failed: ${error.message}`)
+  }
   if (data && data.length === 1) return account.id
 
   const winner = (await getMyBilling(supabase)).stripe_connect_id
-  if (!winner) throw new Error('stripe connect id could not be stored')
   await stripe.accounts.del(account.id).catch(() => {})
+  if (!winner) throw new Error('stripe connect id could not be stored')
   return winner
 }

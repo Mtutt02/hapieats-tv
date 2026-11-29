@@ -15,7 +15,7 @@ export default function LiveTab() {
       .from('live_streams')
       .select(`
         id, channel_id, creator_id, title, description, mux_playback_id, status, viewer_count,
-        creator:creator_id ( id, username, display_name, avatar_url, is_creator, bio, platform_subscription_status ),
+        creator:creator_id ( id, username, display_name, avatar_url, is_creator, bio ),
         channel:channel_id ( id, creator_id, name, slug, thumbnail_url )
       `)
       .eq('status', 'active')

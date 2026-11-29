@@ -36,7 +36,9 @@ test('ensureStripeCustomerId: lost race -> uses the stored id and deletes the or
   assert.equal(await ensureStripeCustomerId(c, st, user), 'cus_winner1234'); assert.deepEqual(st.deleted, ['cus_new1abcdef'])
 })
 test('ensureStripeCustomerId: store error throws, never silently continues', async () => {
-  await assert.rejects(ensureStripeCustomerId(sb({ set: { data: null, error: { message: 'denied' } } }), stripeFake(), user), /set_my_stripe_customer_id failed/)
+  const st = stripeFake()
+  await assert.rejects(ensureStripeCustomerId(sb({ set: { data: null, error: { message: 'denied' } } }), st, user), /set_my_stripe_customer_id failed/)
+  assert.deepEqual(st.deleted, ['cus_new1abcdef'])
 })
 test('ensureStripeCustomerId: read error throws before any Stripe call', async () => {
   const st = stripeFake()
@@ -56,4 +58,7 @@ test('ensureStripeConnectId: existing returned; race deletes orphan; store error
   assert.equal(await ensureStripeConnectId(sb({ gets: [{ data: [row()], error: null }, { data: [row({ stripe_connect_id: 'acct_win' })], error: null }] }), svc({ data: [], error: null }), st, user), 'acct_win')
   assert.deepEqual(st.accDeleted, ['acct_new1'])
   await assert.rejects(ensureStripeConnectId(sb(), svc({ data: null, error: { message: 'x' } }), st, user), /store failed/)
+  assert.deepEqual(st.accDeleted, ['acct_new1', 'acct_new1'])
+  await assert.rejects(ensureStripeConnectId(sb({ gets: [{ data: [row()], error: null }, { data: [row()], error: null }] }), svc({ data: [], error: null }), st, user), /could not be stored/)
+  assert.equal(st.accDeleted.length, 3)
 })
