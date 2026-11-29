@@ -15,11 +15,11 @@ REVOKE ALL ON TABLE public.profiles FROM anon, authenticated;
 --    role stays readable: RLS policies on other tables read profiles.role as the caller (stations, moderator, creator_ecosystem). Phase 2: is_admin() helper, then drop role.
 GRANT SELECT (id, username, display_name, bio, avatar_url, banner_url, is_creator, created_at, updated_at,
               profile_visibility, allow_comments, show_in_search, deleted_at, is_verified_chef,
-              follower_count, flavor_profile, streak_count, role) ON public.profiles TO anon;
+              follower_count, flavor_profile, streak_count, role, platform_subscription_status) ON public.profiles TO anon;
 GRANT SELECT (id, username, display_name, bio, avatar_url, banner_url, is_creator, created_at, updated_at,
               profile_visibility, allow_comments, show_in_search, deleted_at, is_verified_chef,
               follower_count, flavor_profile, streak_count, role, platform_subscription_status) ON public.profiles TO authenticated;
--- platform_subscription_status stays readable to authenticated (a Pro flag) until a mobile build stops embedding it on other creators (Marlowe decision 11-28); then drop it here.
+-- platform_subscription_status stays readable to anon AND authenticated (a Pro flag; exactly today's exposure): installed mobile builds embed it on other creators in signed-out feeds (watch, live-room). Marlowe decision 11-28. Phase 2: drop it from BOTH grants once the new mobile build is widely installed.
 -- NOT granted to authenticated any more: suspended_at, suspension_reason, stripe_customer_id, stripe_connect_id
 -- (the "viewable by everyone" policy made them readable for every row). Own values: get_my_billing() below.
 
