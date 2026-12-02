@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getMyBilling } from '@/lib/billing'
 import AppShell from '@/components/layout/AppShell'
 import GoLiveStudio from '@/components/creator/GoLiveStudio'
 import CreatorProUpgradeWall from '@/components/creator/CreatorProUpgradeWall'
@@ -19,11 +20,12 @@ export default async function GoLivePage() {
   // Check Creator Pro subscription (admins bypass this gate)
   const { data: profile } = await supabase
     .from('profiles')
-    .select('platform_subscription_status, role')
+    .select('role')
     .eq('id', user.id)
     .single()
+  const billing = await getMyBilling(supabase)
 
-  const isPro = profile?.platform_subscription_status === 'active'
+  const isPro = billing.platform_subscription_status === 'active'
   const isAdmin = ['admin', 'superadmin'].includes(profile?.role ?? '')
 
   // Non-pro, non-admin users see the upgrade wall

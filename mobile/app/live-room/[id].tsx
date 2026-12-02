@@ -39,7 +39,7 @@ export default function LiveRoom() {
           .from('live_streams')
           .select(`
             id, channel_id, creator_id, title, description, mux_playback_id, status, viewer_count,
-            creator:creator_id ( id, username, display_name, avatar_url, is_creator, bio, platform_subscription_status )
+            creator:creator_id ( id, username, display_name, avatar_url, is_creator, bio )
           `)
           .eq('id', id)
           .single(),

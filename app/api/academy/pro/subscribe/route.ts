@@ -14,6 +14,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
+import { ensureStripeCustomerId } from '@/lib/billing'
 import { isProMember } from '@/lib/academy/pro'
 import { PRO_PRICE_USD } from '@/lib/academy/types'
 import { paymentsPausedResponse } from '@/lib/payments-pause'
@@ -41,21 +42,7 @@ export async function POST(req: NextRequest) {
   const appOrigin = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://hapieatstv.com').replace(/\/$/, '')
 
   // Reuse an existing Stripe customer if the profile has one.
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('stripe_customer_id')
-    .eq('id', user.id)
-    .single()
-
-  let customerId = profile?.stripe_customer_id as string | undefined
-  if (!customerId) {
-    const customer = await stripe.customers.create({
-      email: user.email ?? undefined,
-      metadata: { supabase_user_id: user.id },
-    })
-    customerId = customer.id
-    await supabase.from('profiles').update({ stripe_customer_id: customerId }).eq('id', user.id)
-  }
+  const customerId = await ensureStripeCustomerId(supabase, stripe, user)
 
   // Prefer a configured recurring price; otherwise build one inline.
   const configuredPrice = process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID

@@ -17,7 +17,7 @@ export default async function SettingsPage() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('*')
+    .select('id, username, display_name, bio, avatar_url, banner_url, is_creator, is_verified_chef, follower_count, created_at, profile_visibility, allow_comments, show_in_search')
     .eq('id', user.id)
     .single()
 
@@ -27,7 +27,7 @@ export default async function SettingsPage() {
     <AppShell>
       <main className="max-w-3xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold mb-8">Account Settings</h1>
-        <FullSettingsClient profile={profile as Profile} email={user.email ?? ''} />
+        <FullSettingsClient profile={profile as unknown as Profile} email={user.email ?? ''} />
       </main>
     </AppShell>
   )

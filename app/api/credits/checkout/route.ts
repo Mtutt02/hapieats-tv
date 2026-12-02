@@ -18,6 +18,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
+import { ensureStripeCustomerId } from '@/lib/billing'
 import {
   getCreditBalance,
   calculateCreditApplication,
@@ -211,21 +212,9 @@ export async function POST(req: NextRequest) {
 
     let session
     try {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('stripe_customer_id')
-        .eq('id', user.id)
-        .single()
-
-      let customerId = profile?.stripe_customer_id
-      if (!customerId) {
-        const customer = await stripe.customers.create({
-          email: user.email,
-          metadata: { supabase_user_id: user.id },
-        })
-        customerId = customer.id
-        await supabase.from('profiles').update({ stripe_customer_id: customerId }).eq('id', user.id)
-      }
+      // SEC-040: own billing row via get_my_billing()/set_my_stripe_customer_id(). Inside the try so a
+      // failure here restores the credits like a failed session create does.
+      const customerId = await ensureStripeCustomerId(supabase, stripe, user)
 
       // idempotencyKey: if this call times out AFTER Stripe created the session, a retry of
       // the same checkoutRef returns that session instead of making a second one.
@@ -348,21 +337,9 @@ export async function POST(req: NextRequest) {
 
     let session
     try {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('stripe_customer_id')
-        .eq('id', user.id)
-        .single()
-
-      let customerId = profile?.stripe_customer_id
-      if (!customerId) {
-        const customer = await stripe.customers.create({
-          email: user.email,
-          metadata: { supabase_user_id: user.id },
-        })
-        customerId = customer.id
-        await supabase.from('profiles').update({ stripe_customer_id: customerId }).eq('id', user.id)
-      }
+      // SEC-040: own billing row via get_my_billing()/set_my_stripe_customer_id(). Inside the try so a
+      // failure here restores the credits like a failed session create does.
+      const customerId = await ensureStripeCustomerId(supabase, stripe, user)
 
       session = await stripe.checkout.sessions.create({
       customer: customerId,

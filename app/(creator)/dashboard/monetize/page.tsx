@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getMyBilling } from '@/lib/billing'
 import AppShell from '@/components/layout/AppShell'
 import CreatorMonetizationClient from '@/components/creator/CreatorMonetizationClient'
 import CreatorFlavorEarnings from '@/components/flavor/CreatorFlavorEarnings'
@@ -15,11 +16,7 @@ export default async function MonetizePage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login?redirect=/dashboard/monetize')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('stripe_connect_id')
-    .eq('id', user.id)
-    .single()
+  const billing = await getMyBilling(supabase)
 
   const { data: channels } = await supabase
     .from('channels')
@@ -59,7 +56,7 @@ export default async function MonetizePage() {
         </p>
 
         <CreatorMonetizationClient
-          hasConnectId={!!profile?.stripe_connect_id}
+          hasConnectId={!!billing.stripe_connect_id}
           channels={channels ?? []}
           earnings={{
             ppv: totalPPV,

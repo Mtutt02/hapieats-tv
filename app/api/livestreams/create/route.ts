@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { getMyBilling } from '@/lib/billing'
 import { video } from '@/lib/mux'
 
 export const runtime = 'nodejs'
@@ -15,11 +16,12 @@ export async function POST(req: NextRequest) {
   // Gate: only Creator Pro subscribers (or admins) can go live
   const { data: profile } = await supabase
     .from('profiles')
-    .select('platform_subscription_status, role')
+    .select('role')
     .eq('id', user.id)
     .single()
+  const billing = await getMyBilling(supabase)
 
-  const isPro = profile?.platform_subscription_status === 'active'
+  const isPro = billing.platform_subscription_status === 'active'
   const isAdmin = ['admin', 'superadmin'].includes(profile?.role ?? '')
 
   if (!isPro && !isAdmin) {
@@ -84,7 +86,8 @@ export async function POST(req: NextRequest) {
     .single()
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('livestreams/create insert failed:', error.message)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 
   // Return fields the client (GoLiveStudio) destructures directly

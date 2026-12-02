@@ -12,9 +12,9 @@ export default async function AdminAnalyticsPage() {
     { count: totalCreators },
     { data: topVideos },
   ] = await Promise.all([
-    supabase.from('profiles').select('*', { count: 'exact', head: true }),
+    supabase.from('profiles').select('id', { count: 'exact', head: true }),
     supabase.from('videos').select('*', { count: 'exact', head: true }).eq('status', 'ready'),
-    supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('is_creator', true),
+    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_creator', true),
     supabase.from('videos')
       .select('id, title, view_count, like_count, channel:channels(name)')
       .eq('status', 'ready')
