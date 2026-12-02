@@ -3,11 +3,14 @@ import { createClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
 import { ensureStripeCustomerId } from '@/lib/billing'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { paymentsPausedResponse } from '@/lib/payments-pause'
 
 export async function POST(
   req: NextRequest,
   { params }: { params: { classId: string } }
 ) {
+  const paused = paymentsPausedResponse()
+  if (paused) return paused
   const key = process.env.STRIPE_SECRET_KEY ?? ''
   if (!key || key.length < 20) {
     return NextResponse.json(
@@ -72,6 +75,7 @@ export async function POST(
   const session = await stripe.checkout.sessions.create({
     customer: customerId,
     mode: 'payment',
+    payment_method_types: ['card'], // cards only: no delayed methods that complete unpaid
     success_url: successUrl,
     cancel_url: cancelUrl,
     line_items: [
